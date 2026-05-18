@@ -10,40 +10,162 @@ const _VOLUME_DB: float = -16.0
 
 var volume_scale: float = 1.0
 
-# Note frequencies (Hz). A natural minor + the few accidentals we need.
+# Note frequencies (Hz). Natural minor + the accidentals each song needs.
 const REST: float = 0.0
+const A2: float = 110.0
+const C3: float = 130.81
+const D3: float = 146.83
+const E3: float = 164.81
+const F3: float = 174.61
+const G3: float = 196.0
 const A3: float = 220.0
+const B3: float = 246.94
 const C4: float = 261.63
+const CS4: float = 277.18
 const D4: float = 293.66
 const E4: float = 329.63
 const F4: float = 349.23
+const FS4: float = 369.99   # F#4 — Ode to Joy (D major)
 const G4: float = 392.0
 const A4: float = 440.0
 const B4: float = 493.88
 const C5: float = 523.25
+const CS5: float = 554.37
 const D5: float = 587.33
 const E5: float = 659.25
-const A2: float = 110.0
-const E3: float = 164.81
-const G3: float = 196.0
+const F5: float = 698.46
+const FS5: float = 739.99
+const G5: float = 783.99
+const A5: float = 880.0
 
-# DEMO song: BPM 120 → 1 eighth-note = 0.25s. 4/4. Total melody pattern
-# is 80 8th-notes per loop = 20 seconds of melody. The chart spans 80s,
-# so the loop repeats four times. Square-wave Mega Man-ish vibe.
-const DEMO_NOTES: Array[float] = [
-	A3, A3, C4, E4, A3, G4, E4, C4,
-	A3, A3, D4, F4, A3, G4, F4, D4,
-	A3, A3, E4, G4, A3, B4, G4, E4,
-	A3, A3, D4, F4, A3, E4, D4, C4,
-	A3, REST, C4, REST, E4, REST, A4, REST,
-	A4, G4, E4, G4, A4, E4, D4, C4,
-	A3, A3, E4, A4, A3, G4, E4, C4,
-	C4, D4, E4, F4, G4, F4, E4, D4,
-	A3, A3, C4, E4, A3, G4, E4, C4,
-	A3, A3, D4, F4, A3, G4, F4, D4,
+# ---------------------------------------------------------------------------
+# Original VOLTBEAT setlist — v0.2
+# ---------------------------------------------------------------------------
+#
+# Each song id maps to:
+#   notes: Array[float]    square-wave frequencies, one per 8th-note slot
+#   duration: float        seconds per 8th-note slot (= 30 / BPM)
+#   amplitude: float       peak square amplitude (0.0-1.0)
+#   bpm: int               display value (also derives duration)
+#   title: String          UI display name
+#
+# BOOT SEQUENCE — 130 BPM, A minor, upbeat ascending arpeggios.
+# STANDBY MODE — 95 BPM, A minor, chill sparse melody with rests.
+# VOLTAGE SPIKE — 165 BPM, E phrygian, aggressive boss-vibe runs.
+
+# Each song is composed as 6 × 32-note sections (A B A' C D A'') so the loop
+# only fires once per chart play. At ~0.18-0.32s per 8th-note that gives
+# 35-60s of unique melody — longer than any chart.
+
+# TWINKLE TWINKLE LITTLE STAR — traditional, public domain.
+# C major. Universally recognized nursery melody:
+# "Twin-kle Twin-kle Lit-tle Star, How I won-der what you are..."
+# Each lyric note = 1 quarter = 2 8th-slots. 6 lyric-lines × 16 8ths = 96
+# notes per full song; play it twice for 192 notes (2nd pass octave up).
+const BOOT_NOTES: Array[float] = [
+	# Statement 1 — middle octave (the song as everyone knows it)
+	# "Twin-kle Twin-kle Lit-tle Star"
+	C4, C4, G4, G4, A4, A4, G4, REST,
+	# "How I won-der what you are"
+	F4, F4, E4, E4, D4, D4, C4, REST,
+	# "Up a-bove the world so high"
+	G4, G4, F4, F4, E4, E4, D4, REST,
+	# "Like a dia-mond in the sky"
+	G4, G4, F4, F4, E4, E4, D4, REST,
+	# "Twin-kle Twin-kle Lit-tle Star"
+	C4, C4, G4, G4, A4, A4, G4, REST,
+	# "How I won-der what you are"
+	F4, F4, E4, E4, D4, D4, C4, REST,
+	# Statement 2 — octave up (sparkly)
+	C5, C5, G5, G5, A5, A5, G5, REST,
+	F5, F5, E5, E5, D5, D5, C5, REST,
+	G5, G5, F5, F5, E5, E5, D5, REST,
+	G5, G5, F5, F5, E5, E5, D5, REST,
+	C5, C5, G5, G5, A5, A5, G5, REST,
+	F5, F5, E5, E5, D5, D5, C5, REST,
 ]
-const DEMO_NOTE_DURATION: float = 0.25
-const DEMO_AMPLITUDE: float = 0.18
+const BOOT_DURATION: float = 0.2308   # 130 BPM 8th-note (60 / 130 / 2)
+const BOOT_AMPLITUDE: float = 0.18
+
+# 兩隻老虎 / FRÈRE JACQUES — traditional, public domain.
+# Same melody both Asian ("兩隻老虎") and European ("Frère Jacques"). C major.
+# 8 bars × 8 8ths = 64 notes per round. Three rounds = 192 notes for variation:
+# middle / octave-up / middle-with-bass.
+const STANDBY_NOTES: Array[float] = [
+	# ROUND 1 — middle octave (the song as everyone knows it)
+	# "兩隻老虎 兩隻老虎"  (C D E C × 2)
+	C4, C4, D4, D4, E4, E4, C4, C4,
+	C4, C4, D4, D4, E4, E4, C4, C4,
+	# "跑得快 跑得快"  (E F G_)
+	E4, E4, F4, F4, G4, G4, G4, G4,
+	E4, E4, F4, F4, G4, G4, G4, G4,
+	# "一隻沒有眼睛 一隻沒有尾巴"  (G A G F E C — fast)
+	G4, A4, G4, F4, E4, E4, C4, C4,
+	G4, A4, G4, F4, E4, E4, C4, C4,
+	# "真奇怪 真奇怪"  (C G C_)
+	C4, C4, G3, G3, C4, C4, C4, C4,
+	C4, C4, G3, G3, C4, C4, C4, C4,
+	# ROUND 2 — octave up (chiming)
+	C5, C5, D5, D5, E5, E5, C5, C5,
+	C5, C5, D5, D5, E5, E5, C5, C5,
+	E5, E5, F5, F5, G5, G5, G5, G5,
+	E5, E5, F5, F5, G5, G5, G5, G5,
+	G5, A5, G5, F5, E5, E5, C5, C5,
+	G5, A5, G5, F5, E5, E5, C5, C5,
+	C5, C5, G4, G4, C5, C5, C5, C5,
+	C5, C5, G4, G4, C5, C5, C5, C5,
+	# ROUND 3 — middle with low-C bass alternation
+	C4, C3, D4, C3, E4, C3, C4, C3,
+	C4, C3, D4, C3, E4, C3, C4, C3,
+	E4, C3, F4, C3, G4, G4, G4, C3,
+	E4, C3, F4, C3, G4, G4, G4, C3,
+	G4, A4, G4, F4, E4, C3, C4, C3,
+	G4, A4, G4, F4, E4, C3, C4, C3,
+	C4, C3, G3, C3, C4, C3, C4, C3,
+	C4, C3, G3, C3, C4, C3, C4, C3,
+]
+const STANDBY_DURATION: float = 0.3158  # 95 BPM 8th-note
+const STANDBY_AMPLITUDE: float = 0.14
+
+# ODE TO JOY — Beethoven Symphony No. 9, 4th movement (1824). Public domain.
+# D major. The "Freude schöner Götterfunken" theme — universally recognized.
+# 8 bars × 8 8ths = 64 notes per theme statement. Three statements: middle /
+# octave up / middle with D-pedal bass. 192 notes total.
+const SPIKE_NOTES: Array[float] = [
+	# STATEMENT 1 — middle octave (the theme as everyone knows it)
+	# "Freu-de schö-ner Göt-ter-fun-ken"   (F# F# G A | A G F# E)
+	FS4, FS4, FS4, FS4, G4, G4, A4, A4,
+	A4, A4, G4, G4, FS4, FS4, E4, E4,
+	# "Toch-ter aus E-ly-si-um"            (D D E F# | F# E E _)
+	D4, D4, D4, D4, E4, E4, FS4, FS4,
+	FS4, FS4, E4, E4, E4, E4, REST, REST,
+	# "Wir be-tre-ten feu-er-trun-ken"     (F# F# G A | A G F# E)
+	FS4, FS4, FS4, FS4, G4, G4, A4, A4,
+	A4, A4, G4, G4, FS4, FS4, E4, E4,
+	# "Himm-li-sche, dein Hei-lig-tum"     (D D E F# | E D D _)
+	D4, D4, D4, D4, E4, E4, FS4, FS4,
+	E4, E4, D4, D4, D4, D4, REST, REST,
+	# STATEMENT 2 — octave up (triumphant)
+	FS5, FS5, FS5, FS5, G5, G5, A5, A5,
+	A5, A5, G5, G5, FS5, FS5, E5, E5,
+	D5, D5, D5, D5, E5, E5, FS5, FS5,
+	FS5, FS5, E5, E5, E5, E5, REST, REST,
+	FS5, FS5, FS5, FS5, G5, G5, A5, A5,
+	A5, A5, G5, G5, FS5, FS5, E5, E5,
+	D5, D5, D5, D5, E5, E5, FS5, FS5,
+	E5, E5, D5, D5, D5, D5, REST, REST,
+	# STATEMENT 3 — middle melody + D-pedal bass (full grandeur)
+	D3, FS4, D3, FS4, D3, G4, D3, A4,
+	D3, A4, D3, G4, D3, FS4, D3, E4,
+	D3, D4, D3, D4, D3, E4, D3, FS4,
+	D3, FS4, D3, E4, D3, E4, D3, REST,
+	D3, FS4, D3, FS4, D3, G4, D3, A4,
+	D3, A4, D3, G4, D3, FS4, D3, E4,
+	D3, D4, D3, D4, D3, E4, D3, FS4,
+	D3, E4, D3, D4, D3, D4, D3, REST,
+]
+const SPIKE_DURATION: float = 0.1818   # 165 BPM 8th-note
+const SPIKE_AMPLITUDE: float = 0.20
 
 # Title screen ambient. Slower arpeggio.
 const TITLE_NOTES: Array[float] = [
@@ -60,6 +182,24 @@ const RESULTS_NOTES: Array[float] = [
 const RESULTS_NOTE_DURATION: float = 0.30
 const RESULTS_AMPLITUDE: float = 0.18
 
+# Song metadata for UI / song select.
+const SONG_IDS: Array[String] = ["boot", "standby", "spike"]
+const SONG_TITLES: Dictionary[String, String] = {
+	"boot":    "TWINKLE STAR",
+	"standby": "兩隻老虎",
+	"spike":   "ODE TO JOY",
+}
+const SONG_BPMS: Dictionary[String, int] = {
+	"boot":    130,
+	"standby":  95,
+	"spike":   165,
+}
+const SONG_DIFFICULTIES: Dictionary[String, String] = {
+	"boot":    "EASY",
+	"standby": "MEDIUM",
+	"spike":   "HARD",
+}
+
 var _tracks: Dictionary[String, AudioStreamWAV] = {}
 var _track_durations: Dictionary[String, float] = {}
 var _player: AudioStreamPlayer
@@ -70,8 +210,10 @@ func _ready() -> void:
 	_player.volume_db = _VOLUME_DB
 	add_child(_player)
 	_register("title", TITLE_NOTES, TITLE_NOTE_DURATION, TITLE_AMPLITUDE, true)
-	_register("demo", DEMO_NOTES, DEMO_NOTE_DURATION, DEMO_AMPLITUDE, true)
 	_register("results", RESULTS_NOTES, RESULTS_NOTE_DURATION, RESULTS_AMPLITUDE, true)
+	_register("boot",    BOOT_NOTES,    BOOT_DURATION,    BOOT_AMPLITUDE,    true)
+	_register("standby", STANDBY_NOTES, STANDBY_DURATION, STANDBY_AMPLITUDE, true)
+	_register("spike",   SPIKE_NOTES,   SPIKE_DURATION,   SPIKE_AMPLITUDE,   true)
 
 
 ## Plays the named track. Re-entering the same track is a no-op so scene
@@ -107,6 +249,25 @@ func get_playback_position() -> float:
 ## Length of one loop of the named track in seconds.
 func get_track_loop_duration(track_name: String) -> float:
 	return float(_track_durations.get(track_name, 0.0))
+
+
+## Returns the raw 8th-note pitch array for the song. Used by ChartData to
+## align chart hits with melody onsets.
+func get_song_notes(song_id: String) -> Array:
+	match song_id:
+		"boot":    return BOOT_NOTES
+		"standby": return STANDBY_NOTES
+		"spike":   return SPIKE_NOTES
+		_:         return BOOT_NOTES
+
+
+## Seconds per 8th-note slot for the song.
+func get_song_slot_duration(song_id: String) -> float:
+	match song_id:
+		"boot":    return BOOT_DURATION
+		"standby": return STANDBY_DURATION
+		"spike":   return SPIKE_DURATION
+		_:         return BOOT_DURATION
 
 
 func apply_volume() -> void:

@@ -69,20 +69,39 @@ func test_compute_grade_D_when_accuracy_below_50_percent() -> void:
 func test_register_clear_updates_best_when_higher() -> void:
 	Game.add_judgment(Game.JUDGMENT_PERFECT)
 	Game.add_judgment(Game.JUDGMENT_PERFECT)
-	var is_new: bool = Game.register_clear("demo", 2)
+	var is_new: bool = Game.register_clear("boot", 2)
 	assert_true(is_new, "first clear should be a new best")
-	assert_eq(int(Game.best_scores["demo"]), 2 * Game.SCORE_PERFECT)
+	assert_eq(int(Game.best_scores["boot"]), 2 * Game.SCORE_PERFECT)
 
 
 func test_register_clear_does_not_overwrite_when_lower() -> void:
-	Game.best_scores["demo"] = 5000
+	Game.best_scores["boot"] = 5000
 	Game.add_judgment(Game.JUDGMENT_GOOD)  # score 200
-	var is_new: bool = Game.register_clear("demo", 1)
+	var is_new: bool = Game.register_clear("boot", 1)
 	assert_false(is_new, "lower score should not flag new best")
-	assert_eq(int(Game.best_scores["demo"]), 5000,
+	assert_eq(int(Game.best_scores["boot"]), 5000,
 		"best score must not regress")
+
+
+func test_register_clear_isolates_per_song() -> void:
+	# Set a high best on boot.
+	Game.add_judgment(Game.JUDGMENT_PERFECT)
+	Game.register_clear("boot", 1)
+	assert_eq(int(Game.best_scores["boot"]), Game.SCORE_PERFECT)
+	# Now clear spike with a worse run — boot must stay untouched.
+	Game.reset_run()
+	Game.add_judgment(Game.JUDGMENT_MISS)
+	Game.register_clear("spike", 1)
+	assert_eq(int(Game.best_scores["boot"]), Game.SCORE_PERFECT,
+		"recording 'spike' must not affect 'boot' best score")
 
 
 func test_goto_level_in_test_mode_records_target() -> void:
 	Game.goto_level("play")
 	assert_eq(Game._last_goto_target, "play")
+
+
+func test_goto_level_song_select_is_registered() -> void:
+	Game.goto_level("song_select")
+	assert_eq(Game._last_goto_target, "song_select",
+		"song_select must be a known route in LEVEL_PATHS")

@@ -57,7 +57,6 @@ const JUDGMENT_FONT_SIZE: int = 13
 # Timing
 # ---------------------------------------------------------------------------
 
-const SONG_ID: String = "demo"
 const LANE_FLASH_DURATION: float = 0.10
 const JUDGMENT_FLASH_DURATION: float = 0.45
 const END_FADE_PAD: float = 1.5
@@ -79,9 +78,8 @@ var _transitioning: bool = false
 
 func _ready() -> void:
 	Game.reset_run()
-	Game.current_song_id = SONG_ID
 	_load_chart()
-	Music.play(SONG_ID)
+	Music.play(Game.current_song_id)
 	set_process(true)
 
 
@@ -107,7 +105,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_transitioning = true
 		Music.stop()
-		Game.goto_level("title")
+		Game.goto_level("song_select")
 		return
 	for lane in LANE_COUNT:
 		if event.is_action_pressed(LANE_KEYS[lane]):
@@ -122,7 +120,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _load_chart() -> void:
 	_notes.clear()
-	for entry in ChartData.DEMO_CHART:
+	for entry in ChartData.get_chart(Game.current_song_id):
 		_notes.append({
 			"time": float(entry[0]),
 			"lane": int(entry[1]),

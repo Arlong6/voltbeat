@@ -1,48 +1,96 @@
-## VOLTBEAT — hardcoded chart definitions.
+## VOLTBEAT — chart definitions.
 ##
-## Each note is [time_seconds, lane (0-3)]. Lane 0 = D, 1 = F, 2 = J, 3 = K.
-## Times are in seconds from song start.
+## v0.3: charts are derived directly from each song's melody. Every non-REST
+## 8th-note slot becomes one chart hit, so the player taps exactly when they
+## hear a melody note. Lane is chosen by pitch class so that pitch contour
+## reads visually on the falling-note display.
+##
+## Each chart is built once on first request and cached.
 class_name ChartData
 
-const DEMO_BPM: float = 120.0
-const DEMO_DURATION: float = 80.0
+# Slots of musical intro skipped before the chart starts (chart lead-in).
+# ~2-3 seconds at typical BPM. Lets the player hear the iconic opening
+# before tapping starts.
+const SKIP_SLOTS: int = 16
 
-# 4 seconds lead-in so the player sees the first note approach, then a
-# rolling 4-on-the-floor pattern at quarter notes (0.5s spacing) with
-# occasional 8th-note bursts. Total ~76 active seconds.
-const DEMO_CHART: Array[Array] = [
-	[4.0, 0], [4.5, 2], [5.0, 1], [5.5, 3],
-	[6.0, 0], [6.5, 1], [7.0, 2], [7.5, 3],
-	[8.0, 0], [8.5, 1], [9.0, 2], [9.5, 3],
-	[10.0, 1], [10.5, 2], [11.0, 0], [11.5, 3],
-	[12.0, 0], [12.25, 1], [12.5, 2], [12.75, 3],
-	[13.0, 2], [13.5, 1], [14.0, 0], [14.5, 3],
-	[15.0, 0], [15.5, 2], [16.0, 1], [16.5, 3],
-	[17.0, 0], [17.25, 2], [17.5, 0], [17.75, 2],
-	[18.0, 1], [18.25, 3], [18.5, 1], [18.75, 3],
-	[19.0, 0], [19.5, 1], [20.0, 2], [20.5, 3],
-	[21.0, 3], [21.5, 2], [22.0, 1], [22.5, 0],
-	[23.0, 0], [23.5, 1], [24.0, 2], [24.5, 3],
-	[25.0, 1], [25.5, 2],
-	[26.5, 0], [27.0, 3],
-	[28.0, 0], [28.25, 1], [28.5, 2], [28.75, 3],
-	[29.0, 2], [29.5, 1], [30.0, 3], [30.5, 0],
-	[31.0, 0], [31.5, 2], [32.0, 1], [32.5, 3],
-	[33.0, 0], [33.5, 3], [34.0, 1], [34.5, 2],
-	[35.0, 0], [35.25, 1], [35.5, 2], [35.75, 3],
-	[36.0, 0], [36.5, 1], [37.0, 2], [37.5, 3],
-	[38.0, 3], [38.5, 2], [39.0, 1], [39.5, 0],
-	[40.0, 0], [40.5, 2], [41.0, 1], [41.5, 3],
-	[42.0, 1], [42.5, 0], [43.0, 2], [43.5, 3],
-	[44.0, 0], [44.25, 1], [44.5, 2], [44.75, 3],
+# Display duration per song (used by tests + grade screen). Slightly longer
+# than the chart's last-note time + END_FADE_PAD.
+const SONG_DURATIONS: Dictionary[String, float] = {
+	"boot":    24.0,
+	"standby": 65.0,
+	"spike":   38.0,
+}
+
+# Pitch class → lane mapping. Indexed by note class 0-11 (C C# D D# E F F#
+# G G# A A# B). White-key heavy songs (Twinkle / Tigers / Ode) get lanes
+# 0..3 spread across the diatonic positions.
+const PITCH_CLASS_LANES: Array[int] = [
+	0,  # C
+	0,  # C#
+	1,  # D
+	1,  # D#
+	2,  # E
+	0,  # F
+	0,  # F# (Ode to Joy uses F# as the tonic 3rd — keep close to C/D lane)
+	1,  # G
+	1,  # G#
+	2,  # A
+	2,  # A#
+	3,  # B
 ]
 
-
-## Total notes in the named chart. Used for grade computation.
-static func note_count(_chart_id: String) -> int:
-	return DEMO_CHART.size()
+static var _cache: Dictionary = {}
 
 
-## Total active duration in seconds.
-static func duration(_chart_id: String) -> float:
-	return DEMO_DURATION
+## Returns the chart array for the song. Built lazily from the melody.
+static func get_chart(chart_id: String) -> Array:
+	if _cache.has(chart_id):
+		return _cache[chart_id]
+	var built: Array = _build_chart_for(chart_id)
+	_cache[chart_id] = built
+	return built
+
+
+## Total notes in the chart. Used for grade computation.
+static func note_count(chart_id: String) -> int:
+	return get_chart(chart_id).size()
+
+
+## Active song duration in seconds. Used for the smoke test boundary.
+static func duration(chart_id: String) -> float:
+	return float(SONG_DURATIONS.get(chart_id, 30.0))
+
+
+## Display BPM (delegates to Music's metadata).
+static func bpm(chart_id: String) -> float:
+	return float(Music.SONG_BPMS.get(chart_id, 120))
+
+
+# ---------------------------------------------------------------------------
+# Internal: build a chart from the song's melody slot array.
+# ---------------------------------------------------------------------------
+
+static func _build_chart_for(id: String) -> Array:
+	var notes: Array = Music.get_song_notes(id)
+	var slot_dur: float = Music.get_song_slot_duration(id)
+	var result: Array = []
+	for slot in range(SKIP_SLOTS, notes.size()):
+		var pitch: float = float(notes[slot])
+		if pitch <= 0.0:
+			continue
+		var lane: int = _lane_for_pitch(pitch)
+		var time: float = float(slot) * slot_dur
+		result.append([time, lane])
+	return result
+
+
+## Returns lane 0-3 for a given frequency. Same pitch class always maps to
+## the same lane so the player can build muscle memory.
+static func _lane_for_pitch(pitch: float) -> int:
+	if pitch <= 0.0:
+		return 0
+	# Compute pitch class (0-11) from frequency. A4 (440) = pc 9.
+	var semitones: float = 12.0 * log(pitch / 440.0) / log(2.0)
+	var midi: int = int(round(semitones)) + 69
+	var pc: int = ((midi % 12) + 12) % 12
+	return PITCH_CLASS_LANES[pc]

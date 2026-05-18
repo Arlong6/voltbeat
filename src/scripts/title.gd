@@ -46,7 +46,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("confirm"):
 		get_viewport().set_input_as_handled()
 		Sfx.play("menu_confirm")
-		Game.goto_level("play")
+		Game.goto_level("song_select")
 
 
 func _draw() -> void:
@@ -70,11 +70,12 @@ func _draw() -> void:
 		_draw_centered(font, PROMPT_TEXT, 150.0, PROMPT_FONT_SIZE, COLOR_PROMPT, 0.0)
 	_draw_centered(font, HINT_TEXT, 168.0, HINT_FONT_SIZE, COLOR_HINT, 0.0)
 
-	# Best score banner (if any).
-	var best: int = int(Game.best_scores.get("demo", 0))
-	if best > 0:
-		var grade: String = String(Game.best_grades.get("demo", "-"))
-		var banner: String = "BEST  %d   GRADE  %s" % [best, grade]
+	# Best score banner — sum of bests across all songs in the setlist.
+	var total_best: int = 0
+	for id in Music.SONG_IDS:
+		total_best += int(Game.best_scores.get(id, 0))
+	if total_best > 0:
+		var banner: String = "TOTAL BEST  %d" % total_best
 		_draw_centered(font, banner, 192.0, HINT_FONT_SIZE, COLOR_BEST, 0.0)
 
 

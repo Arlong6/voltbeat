@@ -51,10 +51,15 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("confirm") or event.is_action_pressed("cancel"):
+	if event.is_action_pressed("confirm"):
 		get_viewport().set_input_as_handled()
 		Sfx.play("menu_confirm")
-		Game.goto_level("title")
+		Game.goto_level("play")
+		return
+	if event.is_action_pressed("cancel"):
+		get_viewport().set_input_as_handled()
+		Sfx.play("menu_move")
+		Game.goto_level("song_select")
 
 
 func _draw() -> void:
@@ -68,6 +73,9 @@ func _draw() -> void:
 	var font: Font = ThemeDB.fallback_font
 
 	_draw_centered(font, "// CLEAR", 18.0, HEADING_FONT_SIZE, COLOR_HEADING, 0.0)
+	var song_title: String = String(Music.SONG_TITLES.get(
+		Game.current_song_id, Game.current_song_id))
+	_draw_centered(font, song_title, 32.0, LABEL_FONT_SIZE, COLOR_HEADING, 0.0)
 
 	# Grade with glow shadow.
 	_draw_centered(font, _grade, 78.0, GRADE_FONT_SIZE, COLOR_GRADE_GLOW, 2.0)
@@ -90,7 +98,8 @@ func _draw() -> void:
 			NEW_BEST_FONT_SIZE, COLOR_NEW_BEST, 0.0)
 
 	if sin(_t * TAU * PROMPT_BLINK_HZ * 0.5) > 0.0:
-		_draw_centered(font, "PRESS  X", 206.0, PROMPT_FONT_SIZE, COLOR_PROMPT, 0.0)
+		_draw_centered(font, "X  RETRY     ESC  BACK", 206.0,
+			PROMPT_FONT_SIZE, COLOR_PROMPT, 0.0)
 
 
 func _draw_row(font: Font, label: String, value: int, y: float, color: Color) -> void:

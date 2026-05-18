@@ -49,8 +49,8 @@ var test_mode: bool = false
 ## navigation intent without actually changing scenes.
 var _last_goto_target: String = ""
 
-## Active song key (matches Music._tracks).
-var current_song_id: String = "demo"
+## Active song key (matches Music._tracks). v0.2 setlist: boot, standby, spike.
+var current_song_id: String = "boot"
 
 ## Cumulative score for the current run.
 var score: int = 0
@@ -77,9 +77,10 @@ var best_grades: Dictionary[String, String] = {}
 # ---------------------------------------------------------------------------
 
 const LEVEL_PATHS: Dictionary[String, String] = {
-	"title":   "res://scenes/title.tscn",
-	"play":    "res://scenes/play.tscn",
-	"results": "res://scenes/results.tscn",
+	"title":       "res://scenes/title.tscn",
+	"song_select": "res://scenes/song_select.tscn",
+	"play":        "res://scenes/play.tscn",
+	"results":     "res://scenes/results.tscn",
 }
 
 
